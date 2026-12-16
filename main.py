@@ -2,6 +2,7 @@ import json, sys
 from pathlib import Path
 from app.graphs.baseline import run_baseline
 from app.graphs.linear import build_linear_graph
+from app.graphs.feedback import build_feedback_graph
 
 def summarize(metrics):
     return {
@@ -15,17 +16,19 @@ if __name__ == "__main__":
 
     base = run_baseline(topic)
     linear = build_linear_graph().invoke({"topic": topic, "metrics": []})
+    fb = build_feedback_graph().invoke({"topic": topic, "metrics": [], "revision_count": 0})
 
-    print("\n=== BASELINE ===\n", base["final_post"])
-    print("\n=== LINEAR PIPELINE ===\n", linear["final_post"])
+    print("\n=== FEEDBACK PIPELINE ===\n", fb["final_post"])
+    print("\nApproved:", fb["approved"], "| Review rounds:", fb["revision_count"])
+    print("Last issues:", fb["issues"])
 
     result = {
         "topic": topic,
         "baseline": summarize(base["metrics"]),
         "linear": summarize(linear["metrics"]),
-        "linear_per_agent": linear["metrics"],
+        "feedback": {**summarize(fb["metrics"]),
+                     "rounds": fb["revision_count"], "approved": fb["approved"]},
     }
     print("\n", json.dumps(result, indent=2))
-
     Path("outputs").mkdir(exist_ok=True)
     Path("outputs/last_run.json").write_text(json.dumps(result, indent=2))

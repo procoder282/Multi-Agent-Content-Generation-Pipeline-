@@ -13,6 +13,9 @@ class PipelineState(TypedDict, total = False):
     topic : str
     research_notes: str
     draft : str
+    approved : bool
+    revision_count : int
+    issues : List[str]
     edited_draft : str
     final_post : str
     # # operator.add makes each node APPEND its metrics instead of overwriting
