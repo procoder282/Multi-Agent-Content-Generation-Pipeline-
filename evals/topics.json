@@ -1,0 +1,17 @@
+[
+  {"id": "t01", "category": "career", "topic": "changing job markets"},
+  {"id": "t02", "category": "tech", "topic": "will AI replace junior developers"},
+  {"id": "t03", "category": "competitive_programming", "topic": "why ICPC teaches more than LeetCode"},
+  {"id": "t04", "category": "controversial", "topic": "are coding bootcamps a scam"},
+  {"id": "t05", "category": "statistics", "topic": "employability of engineering graduates in India"},
+  {"id": "t06", "category": "career", "topic": "is a master's degree worth it for software engineers"},
+  {"id": "t07", "category": "tech", "topic": "why vector databases are everywhere now"},
+  {"id": "t08", "category": "competitive_programming", "topic": "does competitive programming help in real software jobs"},
+  {"id": "t09", "category": "controversial", "topic": "is remote work hurting junior careers"},
+  {"id": "t10", "category": "statistics", "topic": "growth of the global developer population"},
+  {"id": "t11", "category": "career", "topic": "GATE exams: myth or scam for better placements"},
+  {"id": "t12", "category": "tech", "topic": "is learning Rust worth it for new graduates"},
+  {"id": "t13", "category": "competitive_programming", "topic": "how to start competitive programming as a beginner"},
+  {"id": "t14", "category": "controversial", "topic": "do college rankings matter for placements"},
+  {"id": "t15", "category": "statistics", "topic": "state of open source contributions"}
+]
