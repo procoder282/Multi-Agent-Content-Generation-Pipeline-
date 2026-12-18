@@ -4,8 +4,9 @@ from langchain_groq import ChatGroq
 
 load_dotenv()
 
-def get_llm(temperature: float = 0.3) -> ChatGroq:
+def get_llm(temperature: float = 0.3, model: str | None = None) -> ChatGroq:
     return ChatGroq(
-        model = os.getenv("MODEL_NAME","llama-3.3-70b-versatile"),
-        temperature = temperature,
+        model=model or os.getenv("MODEL_NAME", "openai/gpt-oss-120b"),
+        temperature=temperature,
+        max_retries=0,   # we handle retries ourselves so they are measured
     )
