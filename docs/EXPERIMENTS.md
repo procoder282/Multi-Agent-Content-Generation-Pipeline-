@@ -1,111 +1,110 @@
 # Experiments and Evaluation
 
-This document records what has been observed so far, how far those observations can be trusted, and how the Phase 3 benchmark will replace them with proper measurements.
+This document records the Phase 3 benchmark: setup, results, findings, a methodology correction, and limitations.
 
-## 1. Status of the evidence
+## 1. Setup
 
-All results below come from **single manual runs** (n = 1 per topic) on a free-tier API. LLM output is non-deterministic and free-tier latency is noisy, so these numbers show direction and orders of magnitude only. They are **not** benchmark results, and no quality claims are made from them.
+| Item | Value |
+|---|---|
+| Variants | Baseline (single prompt), Linear (4 agents), Feedback (4 agents + reviewer loop, max 3 rounds) |
+| Topics | 15 topics across 5 categories (career, tech, competitive programming, controversial, statistics) |
+| Runs | 15 topics x 3 variants x 1 repeat = 45 runs |
+| Generator model | Single Groq-hosted model set via `MODEL_NAME`, identical for all variants |
+| Judge | Blind LLM judge, temperature 0, posts shuffled; scores hook, clarity, tone (1-5) and counts specific statistics or named-source attributions |
+| Judge model | *[the `qwen/qwen3.8-27b` used, or note that it fell back to the generator model]* |
+| Code checks | At most 200 words (hashtags excluded), at most 3 hashtags, ends with a question |
+| Execution | Variant order shuffled per topic; rate-limit retries recorded separately from latency |
 
-## 2. Observed runs
+Quality is the mean of hook, clarity, and tone. "Unverified claims" is a **count of specific claims** per post. It is not a measure of whether they are true.
 
-Cost and latency per variant. Token counts are the sum of input and output tokens across all calls.
+## 2. Results
 
-| Run | Topic | Variant | LLM calls | Tokens | Latency (s) |
-|---|---|---|---|---|---|
-| A | changing job markets | Baseline | 1 | 370 | 1.27 |
-| A | changing job markets | Linear | 4 | 5,335 | 10.02 |
-| B | GATE and placements (run 1) | Baseline | 1 | 430 | 1.45 |
-| B | GATE and placements (run 1) | Linear | 4 | 6,844 | 12.86 |
-| B | GATE and placements (run 1) | Feedback | 4 | 7,165 | 46.46 |
-| C | GATE and placements (run 2) | Baseline | 1 | 457 | 1.87 |
-| C | GATE and placements (run 2) | Linear | 4 | 8,851 | 21.61 |
-| C | GATE and placements (run 2) | Feedback | 4 | 9,415 | 61.47 |
+| Variant | n | Quality | Hook | Clarity | Tone | Unverified claims | Compliant | Tokens | Latency (s) | Review rounds |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Baseline | 15 | 4.02 ± 0.34 | 3.60 ± 0.51 | 4.53 ± 0.52 | 3.93 ± 0.26 | 1.13 ± 1.30 | 87% | 619 ± 309 | 1.27 ± 0.28 | 0.00 |
+| Linear | 15 | 3.87 ± 0.30 | 3.60 ± 0.51 | 4.13 ± 0.64 | 3.87 ± 0.35 | 8.20 ± 2.11 | 93% | 7,812 ± 1,018 | 12.59 ± 2.74 | 0.00 |
+| Feedback | 15 | 3.87 ± 0.39 | 3.47 ± 0.64 | 4.33 ± 0.62 | 3.80 ± 0.41 | 8.07 ± 2.71 | 93% | 9,313 ± 2,935 | 14.23 ± 4.45 | 1.27 ± 0.46 |
 
-Derived ratios versus the baseline:
+Values are mean ± SD. Latency excludes rate-limit backoff.
 
-| Run | Linear tokens | Feedback tokens | Linear latency | Feedback latency |
+### Paired comparison by topic
+
+Differences computed per topic, with a 95% bootstrap confidence interval (5,000 resamples over topics, fixed seed). "Higher/lower" counts topics where the first variant scored above or below the second.
+
+| Comparison | Metric | Mean difference | 95% CI | Higher / lower |
 |---|---|---|---|---|
-| A | 14.4x | n/a | 7.9x | n/a |
-| B | 15.9x | 16.7x | 8.9x | 32.0x |
-| C | 19.4x | 20.6x | 11.6x | 32.9x |
+| Linear - Baseline | Quality | -0.16 | [-0.36, +0.04] | 3 / 7 |
+| Feedback - Baseline | Quality | -0.16 | [-0.38, +0.07] | 4 / 7 |
+| Feedback - Linear | Quality | 0.00 | [-0.16, +0.16] | 4 / 4 |
+| Linear - Baseline | Unverified claims | +7.07 | [+6.07, +8.07] | 15 / 0 |
+| Feedback - Baseline | Unverified claims | +6.93 | [+5.80, +8.20] | 15 / 0 |
+| Feedback - Linear | Unverified claims | -0.13 | [-1.60, +1.13] | 5 / 5 |
 
-Per-agent breakdown (run A, linear) shows where the cost goes: the Writer used about 37% of tokens (1,984 of 5,335) and the Fact-Checker about 34% (1,790), because both receive and produce long text. The Researcher was the cheapest step.
+### Cost-effectiveness versus baseline
+
+| Variant | Quality change | Extra tokens | Change per +1,000 tokens |
+|---|---|---|---|
+| Linear | -0.16 | 7,193 | -0.022 |
+| Feedback | -0.16 | 8,694 | -0.018 |
+
+### Feedback loop behaviour
+- Approved: 100% of runs.
+- More than one review round: 27% of runs (mean 1.27 rounds).
+
+### Latency noise
+32 of 45 runs hit at least one rate-limit retry, adding 1,155 s of backoff in total. This is excluded from the latency column.
 
 ## 3. Findings
 
-### F1. Multi-agent orchestration is expensive
-Across runs, the pipelines used roughly 14-21x the tokens of the baseline. Cost grows because each agent re-reads upstream text and re-emits a full draft. Whether the quality gain justifies this is the central question for Phase 3.
+**F1. No detectable quality gain from multi-agent orchestration.** Quality is lower for both pipelines by 0.16, but the intervals include zero, so this is a null result, not evidence that the baseline is better. A large gain is unlikely; a small one cannot be excluded at n = 15.
 
-### F2. The feedback loop has not yet been exercised
-In every feedback run so far the Reviewer approved on round 1. The loop's mechanics (routing, revision prompt, round cap) are implemented but not yet observed handling a rejection. A topic set that provokes rejections, and a test that injects a known-bad draft, are planned so the loop is verified rather than assumed.
+**F2. Cost is an order of magnitude higher.** The linear pipeline used about 13x the baseline's tokens and about 10x its latency. The feedback pipeline used about 15x and 11x.
 
-### F3. Fluent output can still be unverifiable (key finding)
-Outputs on the GATE topic contained specific statistics and attributions to named surveys or studies. We could not verify them and treat them as unreliable. A prompt-only mitigation (tagging numbers `[unverified]`, telling the Reviewer to reject them) did not prevent a post with multiple specific figures being approved in round one.
+**F3. The pipelines produce far more specific, unverifiable claims.** About 7 extra specific statistics or attributions per post, higher on all 15 topics. The interval is far from zero. This is a count of claims, not of errors, but none can be verified by the system.
 
-Why the architecture allows this:
-- Agents have no retrieval tool, so "research" is model recall.
-- The Reviewer compares the post to the Researcher's notes. If the notes contain a fabricated figure, the post and the notes agree, and the Reviewer approves.
-- The loop therefore enforces **consistency**, not **truth**.
+**F4. The feedback loop works mechanically but adds no measurable value.** It triggered in 27% of runs and every run ended approved. Quality and claim counts match the linear pipeline, with about 20% more tokens. The Reviewer checks consistency with notes from the same model, so it cannot catch fabricated notes (see the grounding limitation).
 
-This is the strongest argument for adding tool-based verification in Phase 4, and it will be quantified in Phase 3.
+**F5. Earlier latency anomaly is consistent with rate limiting.** With backoff excluded, feedback was 14.2 s against 12.6 s for linear. Backoff accounted for 1,155 s across the run. This supports, but does not prove, rate limiting as the cause.
 
-### F4. Feedback latency anomaly (unexplained)
-The feedback pipeline makes the same number of calls as the linear one (4 when approved in round 1) yet took roughly 3x longer in runs B and C. Plausible causes: provider rate-limit waits or retries, queueing on the free tier, or longer Reviewer output. This has not been diagnosed. The benchmark will log per-call timestamps and run repeats so the cause can be separated from noise before any latency conclusion is drawn.
+**F6. Hypothesis (untested): the pipelines add claims because the Writer is told to use only the research notes.** Testing it would mean varying the Writer prompt or limiting the number of facts passed in.
 
-## 4. Phase 3 evaluation design
+## 4. Methodology correction
 
-### 4.1 Research questions
-1. Does the linear pipeline beat the baseline on quality, and by how much per extra token?
-2. Does the feedback loop beat the linear pipeline, and how often does it actually trigger?
-3. How often does each variant produce unsupported factual claims?
+The first benchmark pass gave the baseline a weaker prompt than the Writer agent: no instruction for a hook, short paragraphs, takeaway, or closing question. Results from that pass (n = 13-14 per variant):
 
-### 4.2 Conditions
-Baseline, Linear, Feedback, each run with identical topic, model, and output constraints (≤200 words).
+| Variant | Quality | Hook | Compliant |
+|---|---|---|---|
+| Baseline | 3.71 | 3.00 | 0% |
+| Linear | 3.87 | 3.62 | 92% |
+| Feedback | 3.85 | 3.38 | 92% |
 
-### 4.3 Topic set
-15-20 topics across categories so results are not specific to one domain: career/education, technology trends, competitive programming, opinionated or controversial claims, and statistic-heavy topics (to stress grounding).
+This made the pipeline look better on hook quality and made the baseline fail the closing-question check. The baseline was given the same format and length instructions as the Writer and the baseline runs were repeated. The advantage disappeared (section 2). The first pass is preserved in `docs/results/benchmark_v1_weak_baseline.md`.
 
-### 4.4 Repeats
-Each topic × condition is run 3 times. Report mean and standard deviation, not single values.
+Lesson: a control must differ from the treatment only in the thing under test.
 
-### 4.5 Metrics
+## 5. Limitations and threats to validity
 
-| Metric | Definition | Source |
-|---|---|---|
-| Hook quality | 1-5 rubric score | LLM judge |
-| Clarity and flow | 1-5 | LLM judge |
-| Tone fit for LinkedIn | 1-5 | LLM judge |
-| **Factual grounding** | Count of specific numeric or named-source claims in the post that are not supported by any provided source | LLM judge, spot-checked by hand |
-| Constraint compliance | ≤200 words, ≤3 hashtags, closing question present | Deterministic code |
-| Total tokens | Sum across calls | `call_llm` metrics |
-| Total latency | Sum across calls | `call_llm` metrics |
-| Revision rounds | Reviewer runs per post | State |
-| Cost-effectiveness | Quality gain per additional 1,000 tokens vs baseline | Derived |
-
-### 4.6 Judge design and its risks
-- The judge sees posts **blind** (no variant label) and in randomized order.
-- Where possible the judge uses a **different model** from the generator to reduce self-preference bias.
-- The rubric is fixed and written down before any run.
-- The author hand-scores a sample (about 10 posts) to check judge agreement.
-
-### 4.7 Threats to validity
-
-| Threat | Mitigation |
+| Threat | Status |
 |---|---|
-| LLM judge bias (favors longer or more formal text) | Length constraint; blind, shuffled presentation; human spot-check |
-| Non-determinism | Repeats, report mean ± SD |
-| Rate-limit-driven latency noise | Per-call timestamps; run variants interleaved rather than back to back |
-| Topic selection bias | Diverse topic categories fixed in advance |
-| Judge cannot verify facts either | Grounding counted as unsupported claims relative to provided sources, with manual spot-check; real verification arrives in Phase 4 |
+| Small sample (15 topics, 1 repeat) | Intervals are wide; small effects cannot be excluded. More topics and repeats would narrow them |
+| LLM judge bias (length, style, self-preference) | Mitigated by blind, shuffled, fixed-rubric judging. Not eliminated |
+| Judge not validated against humans | Not yet done. Hand-score a sample of about 10 posts and report agreement |
+| Claims are counted, not verified | By design; no retrieval tool exists yet. Phase 4 addresses this |
+| Single provider, model, and format | Results apply to LinkedIn-style posts on one model family |
+| Rate-limit noise | Backoff excluded from latency; runs interleaved and shuffled |
+| Repeats of the same topic are not independent | Only one repeat used; paired analysis is over topics |
 
-## 5. Phase 4 experiment (planned)
-Add a retrieval-based fact-checking step and re-run the identical benchmark. The headline result to report is the change in unsupported-claim rate, alongside the added cost and latency.
+## 6. Phase 4 experiment
 
-## 6. How to reproduce the current numbers
+Add retrieval-based fact checking and re-run the identical benchmark. The headline result is the change in unsupported claims, alongside the added cost and latency. Reasoning: this benchmark shows that more agents do not fix grounding, so the next intervention targets grounding directly.
+
+## 7. Reproduce
 
 ```bash
-python main.py "your topic"
-# metrics saved to outputs/last_run.json
+python -m evals.runner --repeats 1
+python -m evals.judge
+python -m evals.report
+python -m evals.paired
 ```
 
-Checkout the relevant tag first (`v0.1-linear` or `v0.2-feedback-loop`) to reproduce a specific phase.
+The runner and judge are resumable; rerunning fills in missing items only.
