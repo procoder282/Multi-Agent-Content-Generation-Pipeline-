@@ -4,23 +4,23 @@ Quality = mean of hook, clarity, tone (1-5, blind LLM judge). Unverified claims 
 
 | Variant | n | Quality | Hook | Clarity | Tone | Unverified claims | Compliant | Tokens | Latency (s) | Review rounds |
 |---|---|---|---|---|---|---|---|---|---|---|
-| baseline | 3 | 3.44 ± 0.39 | 2.67 ± 0.58 | 4.00 ± 0.00 | 3.67 ± 0.58 | 1.00 ± 1.00 | 0% | 433.33 ± 84.65 | 1.12 ± 0.26 | 0.00 ± 0.00 |
-| linear | 3 | 3.78 ± 0.19 | 3.67 ± 0.58 | 3.67 ± 0.58 | 4.00 ± 0.00 | 8.00 ± 2.00 | 100% | 8534.33 ± 1305.67 | 14.68 ± 2.66 | 0.00 ± 0.00 |
-| feedback | 3 | 3.89 ± 0.38 | 3.33 ± 0.58 | 4.33 ± 0.58 | 4.00 ± 0.00 | 6.33 ± 2.52 | 100% | 11461.67 ± 3669.93 | 17.53 ± 4.51 | 1.67 ± 0.58 |
+| baseline | 15 | 4.02 ± 0.34 | 3.60 ± 0.51 | 4.53 ± 0.52 | 3.93 ± 0.26 | 1.13 ± 1.30 | 87% | 618.53 ± 308.91 | 1.27 ± 0.28 | 0.00 ± 0.00 |
+| linear | 15 | 3.87 ± 0.30 | 3.60 ± 0.51 | 4.13 ± 0.64 | 3.87 ± 0.35 | 8.20 ± 2.11 | 93% | 7811.80 ± 1017.81 | 12.59 ± 2.74 | 0.00 ± 0.00 |
+| feedback | 15 | 3.87 ± 0.39 | 3.47 ± 0.64 | 4.33 ± 0.62 | 3.80 ± 0.41 | 8.07 ± 2.71 | 93% | 9313.00 ± 2934.74 | 14.23 ± 4.45 | 1.27 ± 0.46 |
 
 ## Cost-effectiveness vs baseline
 
 | Variant | Quality gain | Extra tokens | Gain per +1,000 tokens |
 |---|---|---|---|
-| linear | +0.33 | 8,101 | 0.041 |
-| feedback | +0.44 | 11,028 | 0.040 |
+| linear | -0.16 | 7,193 | -0.022 |
+| feedback | -0.16 | 8,694 | -0.018 |
 
 ## Feedback loop behaviour
 
 - Approved: 100% of runs
-- Loop triggered (more than 1 review round): 67% of runs
+- Loop triggered (more than 1 review round): 27% of runs
 
 ## Latency noise check
 
-- Runs with any retry/backoff: 6 of 9
-- Total backoff time: 263s (excluded from the latency column)
+- Runs with any retry/backoff: 32 of 45
+- Total backoff time: 1155s (excluded from the latency column)
