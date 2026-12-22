@@ -3,3 +3,4 @@ langchain-core
 langchain-groq
 python-dotenv
 pytest
+ddgs

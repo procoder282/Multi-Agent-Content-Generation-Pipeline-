@@ -10,13 +10,14 @@ from typing import Annotated , List, TypedDict
 
 #total=False means a node can update only the fields it needs. It doesn't have to fill every field.
 class PipelineState(TypedDict, total = False):
-    topic : str
+    topic: str
     research_notes: str
-    draft : str
-    approved : bool
-    revision_count : int
-    issues : List[str]
-    edited_draft : str
-    final_post : str
+    sources: List[dict]
+    draft: str
+    edited_draft: str
+    final_post: str
+    approved: bool
+    issues: List[str]
+    revision_count: int
     # # operator.add makes each node APPEND its metrics instead of overwriting
     metrics : Annotated[List[dict], operator.add]
