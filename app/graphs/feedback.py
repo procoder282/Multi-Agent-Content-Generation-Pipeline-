@@ -10,11 +10,11 @@ MAX_ROUNDS = 3
 def route_after_review(state):
     if state.get("approved") or state.get("revision_count", 0) >= MAX_ROUNDS:
         return END
-    return "writer"          # rejected -> loop back
+    return "writer"
 
-def build_feedback_graph():
+def build_feedback_graph(researcher=None):
     g = StateGraph(PipelineState)
-    g.add_node("researcher", researcher_agent)
+    g.add_node("researcher", researcher or researcher_agent)  # looked up at call time
     g.add_node("writer", writer_agent)
     g.add_node("editor", editor_agent)
     g.add_node("reviewer", reviewer_agent)
