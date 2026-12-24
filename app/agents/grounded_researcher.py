@@ -12,6 +12,13 @@ SYSTEM = (
     "If the snippets lack specifics, write qualitative points and invent no figures."
 )
 
+BLOCKED_HOSTS = ("reddit.com", "quora.com", "facebook.com", "instagram.com",
+                 "youtube.com", "pinterest.com", "twitter.com", "x.com")
+
+def _allowed(url: str) -> bool:
+    host = urlparse(url).netloc.lower()
+    return not any(host == b or host.endswith("." + b) for b in BLOCKED_HOSTS)
+
 def _queries(topic: str) -> list[str]:
     return [topic, f"{topic} statistics data report", f"{topic} survey study"]
 
@@ -22,7 +29,7 @@ def grounded_researcher_agent(state):
     seen, sources = set(), []
     for q in _queries(topic):
         for hit in web_search(q, max_results=4):
-            if hit["url"] and hit["snippet"] and hit["url"] not in seen:
+            if hit["url"] and hit["snippet"] and hit["url"] not in seen and _allowed(hit["url"]):
                 seen.add(hit["url"])
                 sources.append(hit)
     sources = sources[:8]
