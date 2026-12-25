@@ -19,5 +19,7 @@ class PipelineState(TypedDict, total = False):
     approved: bool
     issues: List[str]
     revision_count: int
+    human_approved: bool
+    human_rounds: int
     # # operator.add makes each node APPEND its metrics instead of overwriting
     metrics : Annotated[List[dict], operator.add]
