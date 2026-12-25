@@ -4,3 +4,6 @@ langchain-groq
 python-dotenv
 pytest
 ddgs
+fastapi
+uvicorn
+httpx
