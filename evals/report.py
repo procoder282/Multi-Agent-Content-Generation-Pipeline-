@@ -5,7 +5,7 @@ from pathlib import Path
 
 JUDGED = Path("outputs/benchmark_judged.jsonl")
 REPORT = Path("docs/results/benchmark_report.md")
-VARIANTS = ["baseline", "linear", "feedback"]
+VARIANTS = ["baseline", "linear", "feedback", "grounded"]
 
 def ms(vals):
     if not vals:
@@ -46,7 +46,7 @@ def main():
             "| Variant | Quality gain | Extra tokens | Gain per +1,000 tokens |", "|---|---|---|---|"]
     if "baseline" in stats:
         bq, bt = stats["baseline"]
-        for v in ("linear", "feedback"):
+        for v in ("linear", "feedback", "grounded"):
             if v in stats:
                 dq, dt = stats[v][0] - bq, stats[v][1] - bt
                 per = f"{dq / (dt / 1000):.3f}" if dt > 0 else "n/a"

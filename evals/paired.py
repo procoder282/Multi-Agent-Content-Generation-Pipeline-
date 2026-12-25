@@ -16,7 +16,8 @@ def paired(metric, a, b):
     boots = sorted(st.mean(random.choices(d, k=len(d))) for _ in range(5000))
     return len(d), st.mean(d), boots[125], boots[4874], sum(x > 0 for x in d), sum(x < 0 for x in d)
 
-for a, b in [("linear", "baseline"), ("feedback", "baseline"), ("feedback", "linear")]:
+for a, b in [("linear", "baseline"), ("feedback", "baseline"), ("feedback", "linear"),
+ ("grounded", "feedback"), ("grounded", "baseline")]:
     for name, m in [("quality", quality), ("unverified", claims)]:
         n, mean, lo, hi, up, down = paired(m, a, b)
         print(f"{a} - {b} | {name}: diff {mean:+.2f}, 95% CI [{lo:+.2f}, {hi:+.2f}], n={n}, higher in {up}, lower in {down}")

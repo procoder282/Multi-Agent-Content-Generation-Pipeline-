@@ -152,3 +152,27 @@ A metric record looks like:
 | Model routing | `get_llm()` accepts a per-agent model name |
 | LinkedIn publishing | Final node behind the approval checkpoint |
 | Retry/backoff | Inside `call_llm()`, so every agent benefits |
+
+---
+
+## 9. Phase 3-4 additions
+
+**State.** `sources` (list of `{title, url, snippet}`) was added. The grounded Researcher fills it; other variants leave it empty.
+
+**Retrieval.** `app/tools/search.py` wraps the `ddgs` metasearch library and never raises: failures return an empty list. Search time is recorded as its own metric step (`agent: "search"`, zero tokens), so latency includes it while LLM-call counts do not.
+
+**Grounded Researcher.** Runs three queries, deduplicates URLs, excludes forum and social sites, keeps up to 8 snippets, and asks the model to write 5-7 bullets using only facts in the snippets, each tagged with a source domain. With no results it falls back to qualitative notes.
+
+**Graph builder.** `build_feedback_graph(researcher=None)` resolves the researcher at call time. `build_grounded_graph()` is the same graph with the grounded Researcher, so the two pipelines differ in one node. Resolving at call time (not as a default argument) keeps tests that patch the module attribute working.
+
+**Evaluation harness.**
+
+```
+topics.json -> runner -> raw results (append-only JSONL, resumable)
+raw results -> judge (blind, shuffled) -> quality scores
+topics -> evidence.py -> independent evidence pool (cached)
+raw results + evidence -> grounding.py -> claim labels with citations
+reports: report.py, paired.py, grounding_report.py, numeric_claims.py
+```
+
+Each stage reads and writes files, so any stage can be re-run with a new rubric, model, or evidence set without regenerating the posts.

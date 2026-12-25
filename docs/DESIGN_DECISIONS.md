@@ -123,3 +123,61 @@ Each entry records the context, the decision, the alternatives considered, and t
 **Decision.** Do not hide this. Measure it in Phase 3 (a *factual grounding* score counting unsupported claims per post) and fix it in Phase 4 with retrieval-based verification, then re-run the benchmark to quantify the improvement.
 
 **Consequences.** The repository documents a real failure mode with before/after evidence, which is more useful than a pipeline that merely appears to work.
+
+---
+
+## ADR-012: Give the baseline the same format constraints as the treatment (Accepted)
+
+**Context.** The first benchmark pass used a baseline prompt without the Writer's format rules. The pipelines looked better on hook quality, and the baseline failed the closing-question check.
+
+**Decision.** The control receives the same hook, paragraph, takeaway, question, length, and hashtag instructions as the Writer. It differs only in lacking research, editing, and review.
+
+**Consequences.** The apparent hook advantage disappeared. The first pass is kept as `benchmark_v1_weak_baseline.md` for the record.
+
+---
+
+## ADR-013: Fix grounding with retrieval, as a single-component ablation (Accepted; supersedes the prompt-only mitigation in ADR-011)
+
+**Context.** A prompt-only mitigation did not stop unverifiable statistics. The root cause was a Researcher working from model memory.
+
+**Decision.** Add a Researcher that runs web searches and writes notes only from retrieved snippets. Build it by making the feedback graph's researcher swappable, so the grounded pipeline differs from the feedback pipeline in exactly one node.
+
+**Alternatives.** Adding a separate verification node after the Editor (more complexity, more tokens, and it leaves the root cause in place); fetching full pages (richer evidence but slower and more fragile).
+
+**Consequences.** A clean causal comparison. Costs: higher latency from search, and less specific posts.
+
+---
+
+## ADR-014: Evaluate grounding against an independent evidence pool with a dual metric (Accepted)
+
+**Context.** Checking grounded posts against the snippets they were written from is circular.
+
+**Decision.** Retrieve a separate evidence set per topic with different queries. Report two metrics: support against all evidence, and support against independent evidence only. Conclusions use the independent metric.
+
+**Consequences.** The headline result does not depend on the grounded variant's own sources. Cost: extra retrieval, and independent evidence can miss true claims.
+
+---
+
+## ADR-015: Verifier must cite evidence; uncited "supported" labels are downgraded (Accepted)
+
+**Decision.** A "supported" label counts only if it cites at least one valid evidence id; otherwise code downgrades it to "unsupported". Unparseable output is skipped, never guessed.
+
+**Consequences.** Limits lenient labelling. A spot-check still showed generic statements being extracted as claims, so a numeric-claims-only analysis was added.
+
+---
+
+## ADR-016: Exclude forum and social sources from retrieval (Accepted)
+
+**Context.** An early grounded post attributed data to a Reddit thread.
+
+**Decision.** A blocklist (reddit, quora, social networks, video sites) is applied to both the grounded researcher and the evidence pool.
+
+**Consequences.** Better source quality. A simple blocklist is a blunt tool; domain-quality scoring would be a later improvement.
+
+---
+
+## ADR-017: Search fails open; review fails closed (Accepted)
+
+**Decision.** If search errors or returns nothing, the grounded researcher falls back to qualitative notes with no figures, so a run still completes. The Reviewer, by contrast, treats malformed output as a rejection.
+
+**Rationale.** A missing search result degrades quality but does not create a false assurance. A malformed verdict could create one, so it must not pass.
