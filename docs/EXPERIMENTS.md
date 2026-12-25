@@ -9,11 +9,11 @@ This document records the benchmark: setup, results, findings, validity checks, 
 | Variants | **Baseline** (single prompt, same format rules as the Writer); **Linear** (4 agents); **Feedback** (4 agents + reviewer loop, max 3 rounds); **Grounded** (feedback pipeline with a web-search Researcher that writes notes only from retrieved snippets) |
 | Topics | 15 topics across 5 categories (career, tech, competitive programming, controversial, statistics) |
 | Runs | 15 topics x 4 variants x 1 repeat = 60 runs |
-| Generator model | One Groq-hosted model (`MODEL_NAME`), identical for all variants |
+| Generator model | One Groq-hosted model (openai/gpt-oss-120b), identical for all variants |
 | Quality judge | Blind, shuffled LLM judge, temperature 0: hook, clarity, tone (1-5), plus a count of specific claims |
 | Grounding verifier | Extracts every checkable claim in a post and labels it supported / unsupported / contradicted against numbered evidence snippets, with citations required |
 | Evidence pool | Per topic: an **independent retrieval** (4 queries, up to 16 snippets, forum and social sites excluded) plus the grounded variant's own sources |
-| Judge model | *[fill in: `JUDGE_MODEL_NAME` used, or note that it fell back to the generator model]* |
+| Judge model | *[qwen/qwen3.8-27b , or  it fell back to the generator model]* |
 | Code checks | At most 200 words (hashtags excluded), at most 3 hashtags, ends with a question |
 
 There are two evaluation layers. **Layer 1** (quality and cost) asks whether the output reads well and what it costs. **Layer 2** (grounding) asks whether the claims are backed by evidence.
