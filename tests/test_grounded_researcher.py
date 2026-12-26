@@ -18,6 +18,11 @@ def test_dedupes_sources_and_builds_evidence(monkeypatch):
     assert "[S1]" in captured["user"]
     assert out["metrics"][0]["agent"] == "search"
 
+def test_allowed_rejects_relative_and_blocked_urls():
+    assert not gr._allowed("/go/v1/abc")
+    assert not gr._allowed("https://www.reddit.com/r/x")
+    assert gr._allowed("https://www.weforum.org/x")
+
 def test_no_results_falls_back_to_qualitative(monkeypatch):
     monkeypatch.setattr(gr, "web_search", lambda q, max_results=4: [])
     captured = {}
@@ -25,3 +30,4 @@ def test_no_results_falls_back_to_qualitative(monkeypatch):
     out = gr.grounded_researcher_agent({"topic": "t"})
     assert out["sources"] == []
     assert "No sources were found" in captured["user"]
+

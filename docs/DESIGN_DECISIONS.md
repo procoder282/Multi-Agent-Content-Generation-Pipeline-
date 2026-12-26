@@ -181,3 +181,33 @@ Each entry records the context, the decision, the alternatives considered, and t
 **Decision.** If search errors or returns nothing, the grounded researcher falls back to qualitative notes with no figures, so a run still completes. The Reviewer, by contrast, treats malformed output as a rejection.
 
 **Rationale.** A missing search result degrades quality but does not create a false assurance. A malformed verdict could create one, so it must not pass.
+
+---
+
+## ADR-018: Human approval via LangGraph `interrupt` and a checkpointer (Accepted)
+
+**Context.** A system that publishes under a person's name should not publish without review, and the Reviewer agent shares the generator's blind spots.
+
+**Decision.** Add a `human_approval` node that calls `interrupt()` with the post, its sources, and the Reviewer's status. The graph is compiled with a checkpointer and run under a `thread_id`; `Command(resume=...)` continues it. A rejection carries feedback into the Writer's `issues`, resets the reviewer round counter, and loops back. Human rejections are capped at 2 rounds.
+
+**Alternatives.** Polling a database flag from a loop (reinvents persistence); an approval step outside the graph (loses the revision path and state).
+
+**Consequences.** The pause is durable state, not a blocked thread. The node re-runs from its start on resume, so it holds exactly one interrupt and no side effects before it. The human always sees the post, even if the Reviewer never approved it, with that status shown.
+
+---
+
+## ADR-019: Service design and its deliberate limits (Accepted, with known gaps)
+
+**Decision.** A thin FastAPI layer over the approval graph: create a post (returns when paused), read status, and submit a decision. Status is derived from the checkpoint (`next` non-empty means awaiting approval). Tests swap the graph for one built from fake agents.
+
+**Known gaps.** The checkpointer is in memory, so pending approvals are lost on restart. Requests block for the full generation time. There is no authentication or rate limiting.
+
+**Production path.** A persistent checkpointer (SQLite or Postgres), a background job queue with a polling or webhook interface, and authentication.
+
+---
+
+## ADR-020: CI runs only offline tests (Accepted)
+
+**Decision.** GitHub Actions runs the test suite, which uses fake agents and needs no API key, plus a Docker build. Benchmarks are not run in CI.
+
+**Rationale.** Benchmarks are slow, rate-limited, non-deterministic, and need secrets. The offline tests cover routing, termination, the approval workflow, and the API contract.

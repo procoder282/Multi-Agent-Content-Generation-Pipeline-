@@ -6,32 +6,26 @@
 | 1 | Baseline + linear pipeline | ✅ Done | `v0.1-linear` |
 | 2 | Feedback loop | ✅ Done | `v0.2-feedback-loop` |
 | 3 | Benchmark and evaluation | ✅ Done | `v0.3-evals` |
-| 4a-c | Grounded pipeline and grounding evaluation | ✅ Done | `v0.4-grounding` |
-| 4d | Human-approval checkpoint | ⏳ Next | |
-| 5 | Packaging and final write-up | ⏳ Planned | `v1.0` |
+| 4 | Grounded pipeline, grounding evaluation, human approval | ✅ Done | `v0.4-grounding`, `v1.0.0` |
+| 5 | Packaging: API, Docker, CI, final write-up | ✅ Done | `v1.0.0` |
 
-## Completed phases (summary)
+## Outcomes
 
-- **Phase 1-2:** baseline, linear pipeline, reviewer verdict with a bounded feedback loop.
-- **Phase 3:** retry/backoff, forced-rejection tests, 15-topic benchmark, blind judge, paired bootstrap analysis. Outcome: multi-agent orchestration alone gave no quality gain at 13-15x the tokens.
-- **Phase 4a-c:** web-search Researcher, independent evidence pool, claim-level verifier. Outcome: grounding raised independently supported claims from about 0.1-0.4 to about 4.0 per post, at a cost of about 0.44 quality points. See [EXPERIMENTS](EXPERIMENTS.md).
+- **Phase 3:** multi-agent orchestration alone gave no quality gain at 13-15x the tokens.
+- **Phase 4:** retrieval grounding raised independently supported claims from about 0.1-0.4 to about 4.0 per post, at a cost of about 0.44 quality points. A human-approval checkpoint (LangGraph interrupt and checkpointer) gates publishing.
+- **Phase 5:** FastAPI service, Dockerfile, and CI that runs the tests and builds the image.
 
-## Phase 4d: Human-approval checkpoint ⏳
-Pause before publishing using a LangGraph `interrupt` and checkpointer; resume on approval or rejection with feedback.
-**Exit criterion:** a run can pause, be inspected, and resume, with a test covering both paths.
-
-## Phase 5: Packaging and write-up ⏳
-FastAPI endpoint, Dockerfile, CI running the tests, final README, v1.0 tag.
-**Exit criterion:** a reviewer can clone, run, and read the evaluation without help.
+See [EXPERIMENTS](EXPERIMENTS.md) for the evidence.
 
 ## Open items
-- Validate the LLM judge and verifier against hand-scored samples and report agreement.
-- Review claims the verifier labelled contradicted.
+- Validate the LLM judge and verifier against hand-labelled samples and report agreement.
 - Add more topics and repeats to narrow the confidence intervals.
 
-## Future work (out of scope for v1.0)
-- Parallel multi-platform fan-out (LinkedIn post, X thread, blog intro)
+## Future work
+- Persistent checkpointer (SQLite or Postgres) and background jobs for the service
+- Authentication
+- Parallel multi-platform fan-out
 - Model routing for cost reduction
-- Page fetching instead of snippets-only evidence
+- Full-page retrieval instead of snippets
 - Official LinkedIn "Share" API behind the approval gate
 - Tracing with LangSmith or Langfuse

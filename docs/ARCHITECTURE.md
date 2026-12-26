@@ -176,3 +176,32 @@ reports: report.py, paired.py, grounding_report.py, numeric_claims.py
 ```
 
 Each stage reads and writes files, so any stage can be re-run with a new rubric, model, or evidence set without regenerating the posts.
+
+---
+
+## 10. Phase 4d-5 additions: approval and service
+
+**Approval graph (`app/graphs/approval.py`).** The grounded pipeline plus a `human_approval` node. After the Reviewer loop ends (approved or round cap), control passes to `human_approval`, which pauses via `interrupt()`.
+
+```mermaid
+flowchart LR
+    R[Reviewer] -->|approved or max rounds| H{human_approval}
+    R -->|rejected| W[Writer]
+    H -->|approved, or 2 human rounds used| E((END))
+    H -->|rejected + feedback| W
+```
+
+State fields added: `human_approved`, `human_rounds`. A human rejection sets `issues` to the feedback, increments `human_rounds`, and resets `revision_count` so the Reviewer gets fresh rounds.
+
+**Persistence.** The graph is compiled with a `MemorySaver` checkpointer. Each request runs under a `thread_id`; `get_state(...).next` is non-empty while paused.
+
+**Service (`app/api.py`).**
+
+| Endpoint | Behaviour |
+|---|---|
+| `POST /posts` | New `thread_id`, run until the interrupt, return the view |
+| `GET /posts/{id}` | `awaiting_approval`, `approved`, or `rejected`, plus post, sources, usage |
+| `POST /posts/{id}/decision` | Resume with `{approved, feedback}`; returns 409 if not awaiting approval |
+| `GET /health` | Liveness |
+
+**Packaging.** The `Dockerfile` installs requirements and serves `app.api:app` with uvicorn. `.github/workflows/ci.yml` runs the tests and builds the image. Secrets are passed at runtime with `--env-file` and excluded from the image by `.dockerignore`.

@@ -135,6 +135,7 @@ An agreement rate between the verifier and a human has not yet been computed. Ve
 | One provider and model family | Results apply to this setup |
 | Search results vary over time | Evidence was retrieved once and cached for this benchmark |
 | Judge model | Same family as generator unless `JUDGE_MODEL_NAME` was set |
+| 23 sources contained redirect links. | Fixed: Redirect links are now handled correctly, ensuring valid HTTP/HTTPS source URLs in subsequent outputs. |
 
 ## 8. Reproduce
 

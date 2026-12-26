@@ -3,11 +3,19 @@
 All notable changes are documented here. Versions correspond to Git tags.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [v1.0.0]
 
-### Planned
-- Human-approval checkpoint before publishing (LangGraph interrupt)
-- FastAPI endpoint, Dockerfile, CI, final write-up (v1.0)
+### Added
+- `app/graphs/approval.py`: grounded pipeline with a human-approval checkpoint (LangGraph `interrupt` + checkpointer); human rejections send feedback to the Writer, capped at 2 rounds
+- `app/api.py`: FastAPI service (`POST /posts`, `GET /posts/{id}`, `POST /posts/{id}/decision`, `GET /health`)
+- `human_approved` and `human_rounds` state fields
+- Tests for pause, approve, reject-with-feedback, round cap, and the API flow (8 tests total, no API calls)
+- `Dockerfile`, `.dockerignore`, and GitHub Actions CI (tests plus Docker build)
+
+### Known limitations
+- Pending approvals are stored in memory and lost on restart
+- Requests block while the pipeline runs
+- No authentication
 
 ## [v0.4-grounding]
 
@@ -31,6 +39,7 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - Grounding cost about 0.44 quality points (95% CI [-0.73, -0.16]) and about 3.8 fewer specific claims per post
 - Linear and feedback posts were 95-98% unsupported by independent evidence
 - Verifier spot-check found generic statements being counted as claims; a numeric-claims check was added
+- Numeric claims only: about 2 of 216 numbers in linear and feedback posts were independently supported, versus 60% of the grounded variant's numbers
 
 ### Fixed
 - Replaced a circular grounding metric with a dual metric (all evidence versus independent only)
@@ -60,4 +69,5 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 - Scaffold, `call_llm` wrapper, baseline, four agents, linear LangGraph pipeline, shared typed state
 
 ### Fixed
+- Search results with relative redirect links (e.g. `/go/v1/...`) are now dropped
 - Default model returned 404 after being retired; model name moved to configuration
