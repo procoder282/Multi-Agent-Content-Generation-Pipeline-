@@ -16,7 +16,10 @@ BLOCKED_HOSTS = ("reddit.com", "quora.com", "facebook.com", "instagram.com",
                  "youtube.com", "pinterest.com", "twitter.com", "x.com")
 
 def _allowed(url: str) -> bool:
-    host = urlparse(url).netloc.lower()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False          # drops relative redirect links like /go/v1/...
+    host = parsed.netloc.lower()
     return not any(host == b or host.endswith("." + b) for b in BLOCKED_HOSTS)
 
 def _queries(topic: str) -> list[str]:
